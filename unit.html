@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="vi">
+
+<head>
+    <meta charset="UTF-8" />
+    <title>Lisok - Unit học</title>
+    <link rel="stylesheet" href="style.css" />
+</head>
+
+<body class="unit-bg">
+    <div class="unit-container">
+        <h2 class="page-title">Unit 1: Jim’s Day!</h2>
+
+        <section class="exercise">
+            <h3>🎧 Bài 1: Nghe và điền từ còn thiếu</h3>
+            <p><audio controls src="audio/unit1.mp3"></audio></p>
+            <textarea placeholder="Gõ lại từ bạn nghe được..."></textarea>
+        </section>
+
+        <section class="exercise">
+            <h3>📝 Bài 2: Nghe và chép chính tả</h3>
+            <p><audio controls src="audio/unit1.mp3"></audio></p>
+            <textarea placeholder="Viết lại đoạn bạn nghe được..."></textarea>
+        </section>
+
+        <section class="exercise">
+            <h3>🎤 Bài 3: Nói lại theo đoạn hội thoại</h3>
+            <button>🎙️ Ghi âm giọng nói của bạn</button>
+        </section>
+
+        <a href="result.html"><button class="finish-btn">Hoàn thành Unit 🎉</button></a>
+    </div>
+
+    <div class="luna">
+        <img src="images/luna.png" alt="Luna" />
+        <div class="bubble">Cố lên nào! Nghe kỹ và nói thật rõ nhé 💬</div>
+    </div>
+    <script src="app.js"></script>
+    <div class="chatbox">
+        <input type="text" id="lunaInput" placeholder="Hỏi Luna điều gì đó..." />
+        <button id="askLuna">Gửi 💬</button>
+        <div id="lunaReply" class="reply-box"></div>
+    </div>
+
+    <script>
+        document.getElementById("askLuna").addEventListener("click", async () => {
+            const question = document.getElementById("lunaInput").value.trim();
+            if (!question) return;
+
+            document.getElementById("lunaReply").innerText = "⏳ Luna đang suy nghĩ...";
+            const res = await fetch("/api/openai", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ prompt: question })
+            });
+            const data = await res.json();
+            document.getElementById("lunaReply").innerText =
+                data.choices?.[0]?.message?.content || "Luna không nghe rõ, nói lại nhé 💬";
+        });
+    </script>
+    <section class="exercise">
+        <h3>🎤 Bài 3: Nói lại theo đoạn hội thoại</h3>
+        <button id="recordBtn">🎙️ Bắt đầu ghi âm</button>
+        <audio id="playback" controls></audio>
+        <div id="speechResult"></div>
+    </section>
+
+    <script>
+        let mediaRecorder, chunks = [];
+
+        document.getElementById("recordBtn").addEventListener("click", async () => {
+            const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+            mediaRecorder = new MediaRecorder(stream);
+            mediaRecorder.start();
+
+            mediaRecorder.ondataavailable = e => chunks.push(e.data);
+            mediaRecorder.onstop = async () => {
+                const blob = new Blob(chunks, { type: "audio/mp3" });
+                const formData = new FormData();
+                formData.append("audio", blob);
+
+                const res = await fetch("/api/whisper", { method: "POST", body: formData });
+                const data = await res.json();
+
+                document.getElementById("speechResult").innerText =
+                    "Luna nghe bạn nói: " + data.text;
+            };
+
+            setTimeout(() => {
+                mediaRecorder.stop();
+            }, 5000);
+        });
+    </script>
